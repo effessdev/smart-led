@@ -16,12 +16,10 @@ You can control the LED using nRF Connect:
 
 ## Required Menuconfig Configurations
 
-- Partition Table: Two large size OTA partitions
-- Component config > Bluetooth:
-  - Bluetooth (box): Checked
-  - Host: NimBLE (BLE only)
-- WiFi SSID and password
-- Serial flasher config > Flash size: 4MB (or more)
+- WiFi SSID
+- WiFi Password
+
+Everything else have been added to `sdkconfig.defaults`.
 
 ## The MCU I Used
 
