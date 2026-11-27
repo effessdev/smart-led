@@ -1,8 +1,8 @@
 # Flash size (4MB)
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 
-# Partition table: Factory app + two OTA partitions
-CONFIG_PARTITION_TABLE_TWO_OTA=y
+# Partition table
+CONFIG_PARTITION_TABLE_TWO_OTA_LARGE=y
 
 # Bluetooth: Enable host and select NimBLE (BLE only)
 CONFIG_BT_ENABLED=y
