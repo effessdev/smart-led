@@ -1,11 +1,10 @@
 #include "ble_server.h"
 #include "esp_app_desc.h"
 #include "esp_err.h"
+#include "esp_event.h"
 #include "esp_log.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h" // IWYU pragma: keep
-#include "freertos/event_groups.h"
-#include "freertos/queue.h"
 #include "freertos/task.h"
 #include "led.h"
 #include "nvs_flash.h"
@@ -14,42 +13,33 @@
 #include "wifi_manager.h"
 
 static led_t *led_obj = NULL;
-static QueueHandle_t app_queue = NULL;
 
 #define WIFI_MAX_RETRY 5
 
-// The Consumer Task: waits for commands and executes them
-static void ble_event_consumer_task(void *arg) {
-  app_cmd_t cmd;
-
-  while (1) {
-    // Blocks here until a message arrives in the queue
-    if (xQueueReceive(app_queue, &cmd, portMAX_DELAY) == pdTRUE) {
-      switch (cmd.type) {
-      case CMD_SET_INTENSITY:
-        if (led_obj != NULL) {
-          ESP_LOGI("APP_MGR", "Applying new intensity: %d%%",
-                   cmd.payload.intensity);
-          led_set_intensity(led_obj, cmd.payload.intensity);
-        }
-        break;
-
-      case CMD_SET_PATTERN:
-        if (led_obj != NULL) {
-          ESP_LOGI("APP_MGR", "Applying new pattern");
-          led_set_pattern(led_obj, cmd.payload.pattern);
-        }
-        break;
-
-      case CMD_TRIGGER_OTA:
-        ESP_LOGI("APP_MGR", "Received OTA trigger via BLE");
-
-        // Disable WiFi power save to ensure OTA works reliably
-        esp_wifi_set_ps(WIFI_PS_NONE);
-        perform_ota_update();
-        break;
-      }
+static void ble_server_event_handler(void *arg, esp_event_base_t event_base,
+                                     int32_t event_id, void *event_data) {
+  switch (event_id) {
+  case BLE_SERVER_EVENT_SET_INTENSITY:
+    if (led_obj != NULL && event_data != NULL) {
+      uint8_t intensity = *(const uint8_t *)event_data;
+      ESP_LOGI("APP_MGR", "Applying new intensity: %d%%", intensity);
+      led_set_intensity(led_obj, intensity);
     }
+    break;
+
+  case BLE_SERVER_EVENT_SET_PATTERN:
+    if (led_obj != NULL && event_data != NULL) {
+      ESP_LOGI("APP_MGR", "Applying new pattern");
+      led_set_pattern(led_obj, (const uint8_t *)event_data);
+    }
+    break;
+
+  case BLE_SERVER_EVENT_TRIGGER_OTA:
+    ESP_LOGI("APP_MGR", "Received OTA trigger via BLE");
+    // Disable WiFi power save to ensure OTA works reliably
+    esp_wifi_set_ps(WIFI_PS_NONE);
+    perform_ota_update();
+    break;
   }
 }
 
@@ -68,6 +58,8 @@ void app_main(void) {
   }
   ESP_ERROR_CHECK(ret);
 
+  ESP_ERROR_CHECK(esp_event_loop_create_default());
+
   /* Initialize WiFi (connect to AP) so OTA and internet access work */
   wifi_manager_init_sta();
 
@@ -77,14 +69,10 @@ void app_main(void) {
   led_set_pattern(led_obj, blink_pattern);
   led_start_pattern(led_obj);
 
-  // 1. Create a queue capable of holding 10 commands
-  app_queue = xQueueCreate(10, sizeof(app_cmd_t));
+  ESP_ERROR_CHECK(esp_event_handler_register(BLE_SERVER_EVENT, ESP_EVENT_ANY_ID,
+                                             ble_server_event_handler, NULL));
 
-  xTaskCreate(ble_event_consumer_task, "ble_event_consumer_task", 8192, NULL, 5,
-              NULL);
-
-  // 3. Pass the queue to BLE so it can push messages to us
-  ble_server_init(app_queue);
+  ble_server_init();
 
   // The main task can just clean up and delete itself now
   vTaskDelete(NULL);

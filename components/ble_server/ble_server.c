@@ -1,5 +1,7 @@
 #include "ble_server.h"
+#include "esp_event.h"
 #include "esp_log.h"
+#include "led.h"
 #include <string.h>
 
 #include "host/ble_att.h"
@@ -10,9 +12,10 @@
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 
+ESP_EVENT_DEFINE_BASE(BLE_SERVER_EVENT);
+
 static const char *TAG = "BLE_SERVER";
 static uint8_t g_ble_addr_type;
-static QueueHandle_t g_cmd_queue = NULL;
 
 static const ble_uuid16_t LED_SVC_UUID = BLE_UUID16_INIT(0x1815);
 static const ble_uuid16_t BRIGHTNESS_CHR_UUID = BLE_UUID16_INIT(0x2a58);
@@ -27,16 +30,8 @@ static int brightness_write_handler(uint16_t conn_handle, uint16_t attr_handle,
       uint8_t intensity = ctxt->om->om_data[0];
 
       ESP_LOGI(TAG, "BLE Received Intensity: %d%%", intensity);
-
-      // Package data and send to queue
-      if (g_cmd_queue != NULL) {
-        app_cmd_t cmd;
-        cmd.type = CMD_SET_INTENSITY;
-        cmd.payload.intensity = intensity;
-
-        // Push to queue immediately (0 ticks blocking)
-        xQueueSend(g_cmd_queue, &cmd, 0);
-      }
+      esp_event_post(BLE_SERVER_EVENT, BLE_SERVER_EVENT_SET_INTENSITY,
+                     &intensity, sizeof(intensity), 0);
     }
     return 0;
   }
@@ -47,16 +42,9 @@ static int pattern_write_handler(uint16_t conn_handle, uint16_t attr_handle,
                                  struct ble_gatt_access_ctxt *ctxt, void *arg) {
   if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
     if (ctxt->om->om_len >= LED_PATTERN_LEN) {
-      app_cmd_t cmd;
-      cmd.type = CMD_SET_PATTERN;
-
-      memcpy(cmd.payload.pattern, ctxt->om->om_data, LED_PATTERN_LEN);
-
       ESP_LOGI(TAG, "BLE Received New Pattern");
-
-      if (g_cmd_queue != NULL) {
-        xQueueSend(g_cmd_queue, &cmd, 0);
-      }
+      esp_event_post(BLE_SERVER_EVENT, BLE_SERVER_EVENT_SET_PATTERN,
+                     ctxt->om->om_data, LED_PATTERN_LEN, 0);
       return 0;
     }
     return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;
@@ -70,12 +58,10 @@ static int ota_write_handler(uint16_t conn_handle, uint16_t attr_handle,
     if (ctxt->om->om_len > 0) {
       uint8_t trigger_val = ctxt->om->om_data[0];
 
-      if (trigger_val == 0x01 && g_cmd_queue != NULL) {
-        app_cmd_t cmd = {0}; // Zero-initialize struct and union payload
-        cmd.type = CMD_TRIGGER_OTA;
-
+      if (trigger_val == 0x01) {
         ESP_LOGI(TAG, "BLE OTA Trigger received");
-        xQueueSend(g_cmd_queue, &cmd, 0);
+        esp_event_post(BLE_SERVER_EVENT, BLE_SERVER_EVENT_TRIGGER_OTA, NULL, 0,
+                       0);
       }
       return 0;
     }
@@ -142,9 +128,7 @@ static void nimble_host_task(void *param) {
   nimble_port_freertos_deinit();
 }
 
-esp_err_t ble_server_init(QueueHandle_t cmd_queue) {
-  g_cmd_queue = cmd_queue; // Store the queue handle
-
+esp_err_t ble_server_init(void) {
   ESP_ERROR_CHECK(nimble_port_init());
 
   ble_svc_gap_init();
