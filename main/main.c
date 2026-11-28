@@ -32,7 +32,7 @@ static void ble_server_event_handler(void *arg,
   case BLE_SERVER_EVENT_SET_PATTERN:
     if (led_obj != NULL && event_data != NULL) {
       ESP_LOGI("APP_MGR", "Applying new pattern");
-      led_set_pattern(led_obj, (const uint8_t *)event_data);
+      led_set_pattern(led_obj, *(const uint8_t *)(event_data));
     }
     break;
 
@@ -68,7 +68,7 @@ void app_main(void) {
 
   led_obj = led_init(GPIO_NUM_18, LEDC_CHANNEL_0, LEDC_TIMER_0);
 
-  uint8_t blink_pattern[12] = {1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0};
+  uint8_t blink_pattern = 0b10101010;
   led_set_pattern(led_obj, blink_pattern);
   led_start_pattern(led_obj);
 

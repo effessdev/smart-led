@@ -45,10 +45,10 @@ static int pattern_write_handler(uint16_t conn_handle,
                                  struct ble_gatt_access_ctxt *ctxt,
                                  void *arg) {
   if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
-    if (ctxt->om->om_len >= LED_PATTERN_LEN) {
+    if (ctxt->om->om_len == 1) {
       ESP_LOGI(TAG, "BLE Received New Pattern");
       esp_event_post(BLE_SERVER_EVENT, BLE_SERVER_EVENT_SET_PATTERN,
-                     ctxt->om->om_data, LED_PATTERN_LEN, 0);
+                     ctxt->om->om_data, 1, 0);
       return 0;
     }
     return BLE_ATT_ERR_INVALID_ATTR_VALUE_LEN;

@@ -7,8 +7,6 @@
 #include "stdbool.h"
 #include "stdint.h"
 
-#define LED_PATTERN_LEN 12
-
 typedef struct led_t led_t;
 
 led_t *led_init(gpio_num_t gpio, ledc_channel_t channel,
@@ -16,8 +14,7 @@ led_t *led_init(gpio_num_t gpio, ledc_channel_t channel,
 
 esp_err_t led_set_intensity(led_t *led, uint8_t duty_percent);
 
-esp_err_t led_set_pattern(led_t *led,
-                          const uint8_t pattern[LED_PATTERN_LEN]);
+esp_err_t led_set_pattern(led_t *led, const uint8_t pattern);
 
 esp_err_t led_start_pattern(led_t *led);
 

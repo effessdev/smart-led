@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +17,7 @@ struct led_t {
   gpio_num_t gpio;
   ledc_channel_t channel;
   uint8_t intensity_percent;
-  uint8_t pattern[LED_PATTERN_LEN];
+  uint8_t pattern;
   uint64_t pattern_frame_duration_us;
   uint8_t current_step;
   esp_timer_handle_t timer;
@@ -28,9 +29,9 @@ static void led_timer_callback(void *arg) {
   if (!led || !led->is_running)
     return;
 
-  uint8_t step_state = led->pattern[led->current_step];
+  bool step_state = (led->pattern & (1U << led->current_step)) != 0;
 
-  if (step_state == 1) {
+  if (step_state == true) {
     uint32_t duty = (8191 * led->intensity_percent) /
                     100; // 13-bit depth max = 8191
     ledc_set_duty(LEDC_LOW_SPEED_MODE, led->channel, duty);
@@ -39,7 +40,7 @@ static void led_timer_callback(void *arg) {
   }
   ledc_update_duty(LEDC_LOW_SPEED_MODE, led->channel);
 
-  led->current_step = (led->current_step + 1) % LED_PATTERN_LEN;
+  led->current_step = (led->current_step + 1) % 8;
 }
 
 led_t *led_init(gpio_num_t gpio, ledc_channel_t channel,
@@ -113,12 +114,11 @@ esp_err_t led_set_intensity(led_t *led, uint8_t duty_percent) {
   return ESP_OK;
 }
 
-esp_err_t led_set_pattern(led_t *led,
-                          const uint8_t pattern[LED_PATTERN_LEN]) {
+esp_err_t led_set_pattern(led_t *led, const uint8_t pattern) {
   if (!led || !pattern)
     return ESP_ERR_INVALID_ARG;
 
-  memcpy(led->pattern, pattern, LED_PATTERN_LEN);
+  led->pattern = pattern;
   led->current_step = 0;
   return ESP_OK;
 }
