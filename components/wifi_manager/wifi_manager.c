@@ -3,6 +3,7 @@
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/event_groups.h"
 #include "lwip/ip4_addr.h"
@@ -10,11 +11,21 @@
 
 static const char *TAG = "WIFI_MANAGER";
 static EventGroupHandle_t s_wifi_event_group;
+static esp_timer_handle_t s_reconnect_timer = NULL;
 static int s_retry_num = 0;
 
 /* Bits for event group */
 #define WIFI_CONNECTED_BIT BIT0
 #define WIFI_MAX_RETRY 5
+#define WIFI_RECONNECT_INTERVAL_US (30ULL * 1000ULL * 1000ULL)
+
+static void reconnect_timer_cb(void *arg) {
+  (void)arg;
+  s_retry_num = 0;
+  ESP_LOGI(TAG, "Periodic reconnect attempt to SSID: %s",
+           CONFIG_WIFI_SSID);
+  esp_wifi_connect();
+}
 
 static void wifi_event_handler(void *arg, esp_event_base_t event_base,
                                int32_t event_id, void *event_data) {
@@ -31,15 +42,32 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base,
       xEventGroupClearBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
       ESP_LOGW(TAG, "Failed to connect to AP after %d attempts",
                WIFI_MAX_RETRY);
+      if (s_reconnect_timer != NULL &&
+          !esp_timer_is_active(s_reconnect_timer)) {
+        ESP_ERROR_CHECK(esp_timer_start_periodic(
+            s_reconnect_timer, WIFI_RECONNECT_INTERVAL_US));
+      }
     }
   } else if (event_base == IP_EVENT &&
              event_id == IP_EVENT_STA_GOT_IP) {
+    if (s_reconnect_timer != NULL &&
+        esp_timer_is_active(s_reconnect_timer)) {
+      esp_timer_stop(s_reconnect_timer);
+    }
     ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
     ESP_LOGI(TAG, "Got IP Address: %s",
              ip4addr_ntoa((const ip4_addr_t *)&event->ip_info.ip));
     s_retry_num = 0;
     xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
   }
+}
+
+bool wifi_manager_is_connected(void) {
+  if (s_wifi_event_group == NULL) {
+    return false;
+  }
+  return (xEventGroupGetBits(s_wifi_event_group) &
+          WIFI_CONNECTED_BIT) != 0;
 }
 
 void wifi_manager_init_sta(void) {
@@ -50,6 +78,15 @@ void wifi_manager_init_sta(void) {
   }
 
   s_wifi_event_group = xEventGroupCreate();
+
+  if (s_reconnect_timer == NULL) {
+    const esp_timer_create_args_t timer_args = {
+        .callback = &reconnect_timer_cb,
+        .name = "wifi_reconnect",
+    };
+    ESP_ERROR_CHECK(
+        esp_timer_create(&timer_args, &s_reconnect_timer));
+  }
 
   ESP_ERROR_CHECK(esp_netif_init());
   esp_err_t loop_err = esp_event_loop_create_default();

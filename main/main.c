@@ -14,8 +14,6 @@
 
 static led_t *led_obj = NULL;
 
-#define WIFI_MAX_RETRY 5
-
 static void ble_server_event_handler(void *arg,
                                      esp_event_base_t event_base,
                                      int32_t event_id,
