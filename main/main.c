@@ -16,8 +16,10 @@ static led_t *led_obj = NULL;
 
 #define WIFI_MAX_RETRY 5
 
-static void ble_server_event_handler(void *arg, esp_event_base_t event_base,
-                                     int32_t event_id, void *event_data) {
+static void ble_server_event_handler(void *arg,
+                                     esp_event_base_t event_base,
+                                     int32_t event_id,
+                                     void *event_data) {
   switch (event_id) {
   case BLE_SERVER_EVENT_SET_INTENSITY:
     if (led_obj != NULL && event_data != NULL) {
@@ -60,7 +62,8 @@ void app_main(void) {
 
   ESP_ERROR_CHECK(esp_event_loop_create_default());
 
-  /* Initialize WiFi (connect to AP) so OTA and internet access work */
+  /* Initialize WiFi (connect to AP) so OTA and internet access work
+   */
   wifi_manager_init_sta();
 
   led_obj = led_init(GPIO_NUM_18, LEDC_CHANNEL_0, LEDC_TIMER_0);
@@ -69,8 +72,9 @@ void app_main(void) {
   led_set_pattern(led_obj, blink_pattern);
   led_start_pattern(led_obj);
 
-  ESP_ERROR_CHECK(esp_event_handler_register(BLE_SERVER_EVENT, ESP_EVENT_ANY_ID,
-                                             ble_server_event_handler, NULL));
+  ESP_ERROR_CHECK(
+      esp_event_handler_register(BLE_SERVER_EVENT, ESP_EVENT_ANY_ID,
+                                 ble_server_event_handler, NULL));
 
   ble_server_init();
 

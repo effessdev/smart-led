@@ -4,8 +4,8 @@
 
 static const char *TAG = "OTA";
 
-#define FIRMWARE_URL                                                           \
-  "https://github.com/effessdev/smart-led/releases/latest/download/"           \
+#define FIRMWARE_URL                                                 \
+  "https://github.com/effessdev/smart-led/releases/latest/download/" \
   "smart-led.bin"
 
 esp_err_t perform_ota_update() {

@@ -18,11 +18,13 @@ static const char *TAG = "BLE_SERVER";
 static uint8_t g_ble_addr_type;
 
 static const ble_uuid16_t LED_SVC_UUID = BLE_UUID16_INIT(0x1815);
-static const ble_uuid16_t BRIGHTNESS_CHR_UUID = BLE_UUID16_INIT(0x2a58);
+static const ble_uuid16_t BRIGHTNESS_CHR_UUID =
+    BLE_UUID16_INIT(0x2a58);
 static const ble_uuid16_t PATTERN_CHR_UUID = BLE_UUID16_INIT(0x2a59);
 static const ble_uuid16_t OTA_CHR_UUID = BLE_UUID16_INIT(0x2a5a);
 
-static int brightness_write_handler(uint16_t conn_handle, uint16_t attr_handle,
+static int brightness_write_handler(uint16_t conn_handle,
+                                    uint16_t attr_handle,
                                     struct ble_gatt_access_ctxt *ctxt,
                                     void *arg) {
   if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
@@ -38,8 +40,10 @@ static int brightness_write_handler(uint16_t conn_handle, uint16_t attr_handle,
   return BLE_ATT_ERR_UNLIKELY;
 }
 
-static int pattern_write_handler(uint16_t conn_handle, uint16_t attr_handle,
-                                 struct ble_gatt_access_ctxt *ctxt, void *arg) {
+static int pattern_write_handler(uint16_t conn_handle,
+                                 uint16_t attr_handle,
+                                 struct ble_gatt_access_ctxt *ctxt,
+                                 void *arg) {
   if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
     if (ctxt->om->om_len >= LED_PATTERN_LEN) {
       ESP_LOGI(TAG, "BLE Received New Pattern");
@@ -52,16 +56,18 @@ static int pattern_write_handler(uint16_t conn_handle, uint16_t attr_handle,
   return BLE_ATT_ERR_UNLIKELY;
 }
 
-static int ota_write_handler(uint16_t conn_handle, uint16_t attr_handle,
-                             struct ble_gatt_access_ctxt *ctxt, void *arg) {
+static int ota_write_handler(uint16_t conn_handle,
+                             uint16_t attr_handle,
+                             struct ble_gatt_access_ctxt *ctxt,
+                             void *arg) {
   if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
     if (ctxt->om->om_len > 0) {
       uint8_t trigger_val = ctxt->om->om_data[0];
 
       if (trigger_val == 0x01) {
         ESP_LOGI(TAG, "BLE OTA Trigger received");
-        esp_event_post(BLE_SERVER_EVENT, BLE_SERVER_EVENT_TRIGGER_OTA, NULL, 0,
-                       0);
+        esp_event_post(BLE_SERVER_EVENT, BLE_SERVER_EVENT_TRIGGER_OTA,
+                       NULL, 0, 0);
       }
       return 0;
     }
@@ -79,12 +85,14 @@ static const struct ble_gatt_svc_def LED_SVC[] = {
                 {
                     .uuid = &BRIGHTNESS_CHR_UUID.u,
                     .access_cb = brightness_write_handler,
-                    .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_READ,
+                    .flags =
+                        BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_READ,
                 },
                 {
                     .uuid = &PATTERN_CHR_UUID.u,
                     .access_cb = pattern_write_handler,
-                    .flags = BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_READ,
+                    .flags =
+                        BLE_GATT_CHR_F_WRITE | BLE_GATT_CHR_F_READ,
                 },
                 {
                     .uuid = &OTA_CHR_UUID.u,
@@ -113,8 +121,8 @@ static void ble_start_advertising(void) {
   adv_params.conn_mode = BLE_GAP_CONN_MODE_UND;
   adv_params.disc_mode = BLE_GAP_DISC_MODE_GEN;
 
-  ble_gap_adv_start(g_ble_addr_type, NULL, BLE_HS_FOREVER, &adv_params, NULL,
-                    NULL);
+  ble_gap_adv_start(g_ble_addr_type, NULL, BLE_HS_FOREVER,
+                    &adv_params, NULL, NULL);
   ESP_LOGI(TAG, "Advertising started as '%s'", device_name);
 }
 

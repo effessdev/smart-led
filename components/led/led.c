@@ -31,8 +31,8 @@ static void led_timer_callback(void *arg) {
   uint8_t step_state = led->pattern[led->current_step];
 
   if (step_state == 1) {
-    uint32_t duty =
-        (8191 * led->intensity_percent) / 100; // 13-bit depth max = 8191
+    uint32_t duty = (8191 * led->intensity_percent) /
+                    100; // 13-bit depth max = 8191
     ledc_set_duty(LEDC_LOW_SPEED_MODE, led->channel, duty);
   } else {
     ledc_set_duty(LEDC_LOW_SPEED_MODE, led->channel, 0);
@@ -71,22 +71,26 @@ led_t *led_init(gpio_num_t gpio, ledc_channel_t channel,
   led->is_running = false;
 
   ledc_timer_config_t timer_cfg = {.speed_mode = LEDC_LOW_SPEED_MODE,
-                                   .duty_resolution = LEDC_TIMER_13_BIT,
+                                   .duty_resolution =
+                                       LEDC_TIMER_13_BIT,
                                    .timer_num = timer_num,
                                    .freq_hz = 5000,
                                    .clk_cfg = LEDC_AUTO_CLK};
   ESP_ERROR_CHECK(ledc_timer_config(&timer_cfg));
 
   ledc_channel_config_t channel_cfg = {.gpio_num = gpio,
-                                       .speed_mode = LEDC_LOW_SPEED_MODE,
+                                       .speed_mode =
+                                           LEDC_LOW_SPEED_MODE,
                                        .channel = channel,
                                        .timer_sel = timer_num,
                                        .duty = 0,
                                        .hpoint = 0};
   ESP_ERROR_CHECK(ledc_channel_config(&channel_cfg));
 
-  const esp_timer_create_args_t timer_args = {
-      .callback = &led_timer_callback, .arg = led, .name = "led_timer"};
+  const esp_timer_create_args_t timer_args = {.callback =
+                                                  &led_timer_callback,
+                                              .arg = led,
+                                              .name = "led_timer"};
   ESP_ERROR_CHECK(esp_timer_create(&timer_args, &led->timer));
 
   return led;
@@ -102,13 +106,15 @@ esp_err_t led_set_intensity(led_t *led, uint8_t duty_percent) {
 
   esp_err_t err = led_set_intensity_in_flash(duty_percent);
   if (err != ESP_OK) {
-    ESP_LOGE(TAG, "Failed to store intensity in NVS: %s", esp_err_to_name(err));
+    ESP_LOGE(TAG, "Failed to store intensity in NVS: %s",
+             esp_err_to_name(err));
   }
 
   return ESP_OK;
 }
 
-esp_err_t led_set_pattern(led_t *led, const uint8_t pattern[LED_PATTERN_LEN]) {
+esp_err_t led_set_pattern(led_t *led,
+                          const uint8_t pattern[LED_PATTERN_LEN]) {
   if (!led || !pattern)
     return ESP_ERR_INVALID_ARG;
 
@@ -126,7 +132,8 @@ esp_err_t led_start_pattern(led_t *led) {
   led->is_running = true;
   led->current_step = 0;
 
-  return esp_timer_start_periodic(led->timer, led->pattern_frame_duration_us);
+  return esp_timer_start_periodic(led->timer,
+                                  led->pattern_frame_duration_us);
 }
 
 esp_err_t led_stop_pattern(led_t *led) {

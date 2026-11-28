@@ -25,14 +25,15 @@ static void wifi_event_handler(void *arg, esp_event_base_t event_base,
     if (s_retry_num < WIFI_MAX_RETRY) {
       esp_wifi_connect();
       s_retry_num++;
-      ESP_LOGI(TAG, "Retrying to connect to the AP (%d/%d)", s_retry_num,
-               WIFI_MAX_RETRY);
+      ESP_LOGI(TAG, "Retrying to connect to the AP (%d/%d)",
+               s_retry_num, WIFI_MAX_RETRY);
     } else {
       xEventGroupClearBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
       ESP_LOGW(TAG, "Failed to connect to AP after %d attempts",
                WIFI_MAX_RETRY);
     }
-  } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
+  } else if (event_base == IP_EVENT &&
+             event_id == IP_EVENT_STA_GOT_IP) {
     ip_event_got_ip_t *event = (ip_event_got_ip_t *)event_data;
     ESP_LOGI(TAG, "Got IP Address: %s",
              ip4addr_ntoa((const ip4_addr_t *)&event->ip_info.ip));
@@ -63,7 +64,8 @@ void wifi_manager_init_sta(void) {
   ESP_ERROR_CHECK(esp_event_handler_instance_register(
       WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL, NULL));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(
-      IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, NULL, NULL));
+      IP_EVENT, IP_EVENT_STA_GOT_IP, &wifi_event_handler, NULL,
+      NULL));
 
   wifi_config_t wifi_config = {0};
   strncpy((char *)wifi_config.sta.ssid, CONFIG_WIFI_SSID,
@@ -80,15 +82,15 @@ void wifi_manager_init_sta(void) {
 
   /* Wait for connection */
   EventBits_t bits =
-      xEventGroupWaitBits(s_wifi_event_group, WIFI_CONNECTED_BIT, pdFALSE,
-                          pdFALSE, pdMS_TO_TICKS(10000));
+      xEventGroupWaitBits(s_wifi_event_group, WIFI_CONNECTED_BIT,
+                          pdFALSE, pdFALSE, pdMS_TO_TICKS(10000));
   if (bits & WIFI_CONNECTED_BIT) {
     ESP_LOGI(TAG, "Connected to AP: %s", CONFIG_WIFI_SSID);
   } else {
     ESP_LOGW(TAG, "Failed to connect to AP within timeout");
   }
 #else
-  ESP_LOGI(TAG,
-           "WiFi connect disabled in menuconfig (CONFIG_WIFI_CONNECT not set)");
+  ESP_LOGI(TAG, "WiFi connect disabled in menuconfig "
+                "(CONFIG_WIFI_CONNECT not set)");
 #endif
 }
