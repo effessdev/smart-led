@@ -3,6 +3,6 @@
 
 #include "esp_err.h"
 
-esp_err_t perform_ota_update();
+esp_err_t perform_ota_update(void);
 
 #endif // OTA_H

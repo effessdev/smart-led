@@ -1,4 +1,6 @@
 
+#include "storage.h"
+
 #include "esp_log.h"
 #include "nvs.h"
 

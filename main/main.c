@@ -7,6 +7,7 @@
 #include "freertos/FreeRTOS.h" // IWYU pragma: keep
 #include "freertos/task.h"
 #include "led.h"
+#include "mqtt.h"
 #include "nvs_flash.h"
 #include "ota.h"
 #include "string.h"
@@ -63,6 +64,8 @@ void app_main(void) {
   /* Initialize WiFi (connect to AP) so OTA and internet access work
    */
   wifi_manager_init_sta();
+
+  mqtt_app_start();
 
   led_obj = led_init(GPIO_NUM_18, LEDC_CHANNEL_0, LEDC_TIMER_0);
 

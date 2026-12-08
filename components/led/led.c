@@ -49,7 +49,7 @@ led_t *led_init(gpio_num_t gpio, ledc_channel_t channel,
   if (!led)
     return NULL;
 
-  int8_t stored_intensity;
+  uint8_t stored_intensity;
   esp_err_t err = led_get_intensity_from_flash(&stored_intensity);
   int8_t intensity_percent;
 

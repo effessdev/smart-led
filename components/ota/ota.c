@@ -1,3 +1,5 @@
+#include "ota.h"
+
 #include "esp_crt_bundle.h"
 #include "esp_https_ota.h"
 #include "esp_log.h"
